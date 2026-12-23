@@ -22,16 +22,18 @@ The installed CLI entrypoint runs through Node, equivalent to the guide's pinned
 
 ## The README command as written
 
-The replay turns off telemetry, and with it the CLI's look-up of security audits on skills.sh, and it uses a fixed CLI version. An audit that stops the [README](../../README.md#install) command therefore does not show there. Before a release, run that command itself, with the newest CLI and no answer to give, as an assistant would. From the repository root, with a **new** `scratch` as above:
+The replay does not run the [README](../../README.md#install)'s command, and it runs the skills CLI with telemetry off, which also turns off that CLI's look-up of security audits on skills.sh. Before a release, run the README's command itself for both clients with no answer to give, as an assistant would. From the repository root, with a **new** `scratch` as above and `GH_TOKEN` set to a token that can read public repositories:
 
 ```bash
-command=$(grep '^npx skills add ' README.md)
+command=$(grep '^gh skill install ' README.md)
 mkdir -p "$scratch/home" "$scratch/project" && cd "$scratch/project"
-env -i HOME="$scratch/home" PATH="$PATH" AI_AGENT=replay sh -c "$command" < /dev/null
-echo "exit $?"
+for client in claude-code codex; do
+  env -i HOME="$scratch/home" PATH="$PATH" GH_TOKEN="$GH_TOKEN" sh -c "${command% *} $client" < /dev/null
+  echo "$client: exit $?"
+done
 ```
 
-`env -i` drops the variables that would turn the look-up off or point the CLI at real client directories, and `AI_AGENT` tells the CLI that an assistant runs it. Without `AI_AGENT` it asks which scope to install in and, with no answer, ends with exit 0 and nothing installed (1.12.2). Exit 0, with `SKILL.md` under `.agents/skills/notion-ai-relay` and `.claude/skills/notion-ai-relay` in the project, is a pass. `SKILLS_AUDIT_BLOCKED` is the stop described in [installation maintenance](../../docs/install-maintenance.md#if-a-security-audit-stops-the-install). An install that succeeds is reported to skills.sh, as any user's is.
+`env -i` with the empty `HOME` keeps your own Skills and their lock file out of it. It also hides your sign-in; hence the token. A pass is exit 0 for both, with `SKILL.md` and all of `references/` under `.claude/skills/notion-ai-relay` and `.agents/skills/notion-ai-relay` in the project.
 
 ## Offline isolation controls
 

@@ -16,13 +16,13 @@ What each operation needs: [choosing an environment](docs/compatibility.md#choos
 
 ## Install
 
-Install a release with the [skills CLI](https://github.com/vercel-labs/skills) 1.8.0 or later (Node.js 22.20+), naming your clients after `-a`:
+Install with the [GitHub CLI](https://cli.github.com) 2.95.0 or later, signed in (`--agent codex` for Codex). If you have used `npx skills`, [read this first](docs/install-maintenance.md#if-you-have-used-npx-skills).
 
 ```bash
-npx skills add yottayoshida/notion-ai-relay@v0.2.0 -a claude-code codex
+gh skill install yottayoshida/notion-ai-relay notion-ai-relay@v0.2.0 --agent claude-code
 ```
 
-Ask Relay for its version. For updates, manual or blocked installs, and rollback: [installation maintenance](docs/install-maintenance.md).
+Ask Relay for its version. [Updates, manual installs, rollback](docs/install-maintenance.md).
 
 ## Use
 
