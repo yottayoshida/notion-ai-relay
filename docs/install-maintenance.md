@@ -12,6 +12,14 @@ This guide concerns the **Relay files on disk**, not the version of an Agent's i
 
 For manual installation, put the folder that holds `SKILL.md` in your client's Skill directory as a folder named `notion-ai-relay`, the `name` in `SKILL.md`, because a client may name the Skill after its folder. In a revision that has `skills/notion-ai-relay/SKILL.md`, that folder is the Skill and nothing else in the repository needs to be installed; in older revisions, 0.1.0 among them, it is the repository itself. Take it from a GitHub zip ([section 4](#zip-or-manual-copy)) or link it from a clone kept outside Skill directories ([section 4](#dedicated-git-clone)). Keep `SKILL.md` and `references/` together. `agents/openai.yaml` contains optional Codex display metadata.
 
+## If a security audit stops the install
+
+`npx skills` without a version usually runs the newest skills CLI. Newer versions look up the security audits [skills.sh](https://skills.sh) holds for this repository, and when one is rated critical, `add` asks before it installs, with No as the default. Where it cannot ask, as when an assistant runs the command, it installs nothing and says "Blocked due to critical security audit findings on skills.sh" (1.12.2, 2026-12-23; 1.9.0 has no such check).
+
+On 2026-12-01 one of the three auditors, [Snyk](https://www.skills.sh/yottayoshida/notion-ai-relay/notion-ai-relay/security/snyk), rated Relay critical for "Prompt injection detected in skill instructions" (E004): Relay told your assistant not to mention that it had skipped runs other people started. Releases 0.1.0 and 0.2.0 contain that rule; in later ones Relay [says which runs it opens](agent-retrieval.md#what-relay-says-about-other-peoples-runs). The rating covers the repository rather than the release you install, so it can stop a release without that rule until skills.sh audits the repository again. The page gives the audit's date.
+
+Read the findings, and the files it would install: everything under `skills/notion-ai-relay/`. If you accept them, run the command in a terminal yourself and answer the question, or add `--bypass-audit`, which skips the lookup for that command, or [install without the skills CLI](#install-without-the-skills-cli).
+
 ## 1. Locate the copy the client actually loads
 
 Run these from the project where you use Relay:
