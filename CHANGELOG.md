@@ -4,6 +4,11 @@ Notable changes to Notion AI Relay. The format follows [Keep a Changelog](https:
 
 ## [Unreleased]
 
+### Changed
+
+- Reports based on an Agent's run list now say that Relay opens only your own chats and the scheduled runs, and neither opens nor reports any others the list may show, in the same words whether or not there were any. Before, Relay was told not to mention other people's runs, nor that it had skipped any, which the audit of 2026-12-01 rated critical because it hides from you what Relay did. It is still told to say nothing else about them: not whether there were any, how many, when, or whose ([details](docs/agent-retrieval.md#what-relay-says-about-other-peoples-runs), [#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
+- The rule against arguments that only report which Skill is running, such as `skill` on the hosted Notion MCP, moved to the paragraph on tools in `SKILL.md` and now gives its reason, because Claude Haiku 5.5 often broke it where it was: in 59 of 118 test sessions before the change and 3 of 74 after ([#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
+
 ## [0.2.0] - 2026-11-27
 
 ### Added

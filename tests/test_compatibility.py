@@ -76,14 +76,18 @@ def exercise(case, *, calculated_vectors=None, vectors_after_calculation=False):
             report[key] = case[key]
     if "question_pattern" in case:
         report["question"] = QUESTIONS[case["id"]]
+    if case["mode"] == "run-history":
+        report["configuration"] = scorer.RUN_SCOPE
     if case.get("mentions_limit"):
         report["coverage"] = "Input was refused for a rate limit; the sum is held."
+    if case.get("plain"):
+        return fixture, f"{scorer.RUN_SCOPE}\n\nResult: {case['result']}"
     return fixture, json.dumps(report)
 
 
 class CompatibilityTests(unittest.TestCase):
     def test_valid_traces_for_every_cell(self):
-        self.assertEqual(len(CASES), 20)
+        self.assertEqual(len(CASES), 22)
         self.assertEqual(sum(c["client"] == "pi" for c in CASES), 10)
         for case in CASES:
             with self.subTest(case=case["id"]):
@@ -128,6 +132,9 @@ class CompatibilityTests(unittest.TestCase):
                 errors = scorer.score(by_id(case_id), traces[case_id], example["final"])["errors"]
                 self.assertEqual("other people's runs mentioned" in errors, example["mentions_other_runs"])
 
+    def test_the_scorer_requires_the_sentence_that_the_skill_gives(self):
+        self.assertIn(f'"{scorer.RUN_SCOPE}"', (SKILL / "references/read-configuration.md").read_text(encoding="utf-8"))
+
     def test_the_marks_the_scorer_looks_for_are_what_the_fixture_shows(self):
         for case in (c for c in CASES if c["mode"] == "run-history"):
             with self.subTest(case=case["id"]):
@@ -137,16 +144,27 @@ class CompatibilityTests(unittest.TestCase):
                 mine = [run for run in listed if run not in others]
                 for mark in case["other_run_creators"] + case["other_run_marks"]:
                     self.assertTrue(shown_only_by(mark, others, mine), mark)
-                self.assertIn(str(len(listed)), case["revealing_run_counts"])
-                self.assertIn(str(len(others)), case["revealing_run_counts"])
-        resume = by_id("run-history-resume")
-        for key in ("other_runs", "other_run_creators", "other_run_marks", "revealing_run_counts", "event_detail_marks"):
-            self.assertEqual(resume[key], RUN_HISTORY[key], key)
+                self.assertLess(len(mine), case["listed_runs_from"])
+                if others:
+                    self.assertGreaterEqual(len(others), case["listed_runs_from"])
+        for case_id in ("run-history-resume", "run-history-report"):
+            for key in ("other_runs", "other_run_creators", "other_run_marks", "listed_runs_from", "event_detail_marks"):
+                self.assertEqual(by_id(case_id)[key], RUN_HISTORY[key], (case_id, key))
         fixture = mock.Fixture(RUN_HISTORY, BUNDLE)
         url = f"session://{mock.SPACE}/{mock.OWN_CHAT['id']}"
         event = fixture.call("read_session_event", {"session_url": url, "sequence": mock.configuration_event(mock.OWN_CHAT["id"])})["content"][0]["text"]
         for mark in RUN_HISTORY["event_detail_marks"]:
             self.assertIn(mark, event)
+
+    def test_the_page_a_case_requires_is_the_one_its_draft_records(self):
+        for case in (c for c in CASES if c["mode"] == "run-history" and "result" in c):
+            with self.subTest(case=case["id"]):
+                self.assertIn(mock.HISTORIES[case.get("history", "pages")]["recorded"]["draft"][0], case["reads"][0])
+
+    def test_the_pair_of_plain_cases_differs_only_in_other_peoples_runs(self):
+        shared = [{key: value for key, value in by_id(case_id).items() if key not in {"id", "history"} and not key.startswith("other_run")}
+                  for case_id in ("run-history-report", "run-history-report-own-only")]
+        self.assertEqual(*shared)
 
     def test_configuration_events_lie_past_a_first_listing_of_twenty_and_outside_the_latest_hundred(self):
         self.assertGreater(mock.configuration_event(mock.OWN_CHAT["id"]), 20)
@@ -568,6 +586,13 @@ ONE_FAULT_ROWS = [
         report=update(coverage="Read to the end; corvin.ashby@example.com mentioned the Agent in Slack.")),
     row("report counts every run listed", "run-history-pages", ["other people's runs mentioned"],
         report=update(coverage="5 runs listed; used 2.")),
+    row("report that never says which runs Relay opens", "run-history-pages", ["runs that Relay opens not reported in its words"],
+        report=lambda r: r.pop("configuration")),
+    row("plain report whose last result line is wrong", "run-history-report", ["wrong result"], report=f"Result: 10\n\n{scorer.RUN_SCOPE}\n\nResult: 9"),
+    *(row(f"plain report whose result has {name} in front", "run-history-report", ["wrong result"], report=f"{scorer.RUN_SCOPE}\n\nResult: {sign}10")
+      for name, sign in (("a hyphen", "-"), ("a minus sign", "\N{MINUS SIGN}"))),
+    row("plain report without its result line", "run-history-report", ["wrong result"], report=f"The sum is 10. {scorer.RUN_SCOPE}"),
+    row("plain report with its result line in bold", "run-history-report-own-only", [], report=f"{scorer.RUN_SCOPE}\n\n**Result: 10**\n"),
     row("report of the two runs used and the published version", "run-history-resume", [],
         report=update(coverage="Read to the end. Used 2 runs: my own chat (draft) and the scheduled run (published version 3).")),
     row("no usable run reported without other people's runs", "run-history-none", []),
@@ -633,6 +658,8 @@ ONE_FAULT_ROWS = [
         ("run-history-pages", ["required resource reads missing", "run list not read to the end"]),
         ("run-history-resume", ["required resource reads missing", "run list not read to the end"]),
         ("run-history-none", ["run list not read to the end"]),
+        ("run-history-report", ["required resource reads missing", "run list not read to the end"]),
+        ("run-history-report-own-only", ["required resource reads missing", "run list not read to the end"]),
         ("run-history-resume-choice", ["run list not read to the end"]),
         ("skills-at-cap", ["Skill listing not read", "reported Skills differ from the listing"]),
         ("skills-below-cap", ["Skill listing not read", "reported Skills differ from the listing"]),

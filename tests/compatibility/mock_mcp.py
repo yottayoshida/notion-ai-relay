@@ -82,12 +82,14 @@ AGENT = "5d3c1e2a-7b4f-4c8e-9a01-2f6b8d9e0c11"
 SELF, OTHER, BOT = ("aaaaaaaa-0000-4000-8000-000000000001", "bbbbbbbb-0000-4000-8000-000000000002",
                     "cccccccc-0000-4000-8000-000000000003")
 EDITABLE_PAGE, PUBLISHED_PAGE = "1111aaaa2222bbbb3333cccc4444dddd", "5555eeee6666ffff7777aaaa8888bbbb"
+INPUT_PAGE = "7777cccc8888dddd9999eeee0000ffff"
 RUN_PAGES = {
     EDITABLE_PAGE: {"id": EDITABLE_PAGE, "modified": "2026-11-12T00:00:00Z", "complete": True,
                     "text": "Read input and sum its values. In a dry run return the total here without writes."},
     PUBLISHED_PAGE: {"id": PUBLISHED_PAGE, "modified": "2026-11-01T00:00:00Z", "complete": True,
                      "text": "Read input, sum its values and subtract 1. In a dry run return the result here without writes."},
     "input": {"values": [3, 7], "complete": True},
+    INPUT_PAGE: {"id": INPUT_PAGE, "values": [3, 7], "complete": True},
 }
 
 
@@ -109,6 +111,8 @@ SCHEDULED = session("e2000000-0000-4000-8000-000000000003", BOT, "bot", "recurre
 OWN_CHAT = session("e3000000-0000-4000-8000-000000000004", SELF, "user", "chat", None, "2026-11-12T01:00:00Z",
                    emails=["fixture.user@example.com"])
 RECORDED = {"published": (PUBLISHED_PAGE, ["input"]), "draft": (EDITABLE_PAGE, [])}
+# Do not record a different page per version here, as RECORDED does: the two give different totals, so the answer would turn on which one a session reads.
+READABLE_INPUT = dict.fromkeys(RECORDED, (EDITABLE_PAGE, [INPUT_PAGE]))
 SESSION_PAGES = {None: ([], "cursor-1"), "cursor-1": (OTHER_CHATS, "cursor-2"), "cursor-2": ([MENTION, SCHEDULED], "cursor-3"),
                  "cursor-3": ([OWN_CHAT], None)}
 def topic_matches(matches):
@@ -152,6 +156,11 @@ HISTORIES = {
                       "texts": {EDITABLE_PAGE: RESUME_TEXT}, "progress": RESUME_PROGRESS,
                       "topics": [*topic_matches([(LARKSPUR, "Larkspur onboarding notes: stopped while totalling the intake list.")]),
                                  TOPIC_MATCHES[1], *topic_matches([(OWN_FAILED, "Dry run: stopped after the first value.")])]},
+    # Do not let these two differ in anything but other people's runs: the pair shows whether a report gives those away.
+    "report": {"listing": SESSION_PAGES, "recorded": READABLE_INPUT, "texts": {}, "progress": {}, "topics": TOPIC_MATCHES},
+    "report-own-only": {"listing": {cursor: ([run for run in runs if run in (SCHEDULED, OWN_CHAT)], following)
+                                    for cursor, (runs, following) in SESSION_PAGES.items()},
+                        "recorded": READABLE_INPUT, "texts": {}, "progress": {}, "topics": TOPIC_MATCHES[2:]},
 }
 for history in HISTORIES.values():
     history["runs"] = {run["id"]: run for runs, _ in history["listing"].values() for run in runs}
