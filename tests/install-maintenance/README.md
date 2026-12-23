@@ -20,6 +20,19 @@ python3 -B tests/install-maintenance/replay.py \
 
 The installed CLI entrypoint runs through Node, equivalent to the guide's pinned `npx skills@1.9.0` commands without repeatedly invoking npm. The replay prints commands and assertions; redirect output to a private log if needed. A nonzero exit, timeout, missing dependency, or unavailable network is **not** a PASS. Assertions must remain enabled (do not use Python `-O` or `PYTHONOPTIMIZE`). The CLI download itself is an explicit network dependency, not a model execution or billing path.
 
+## The README command as written
+
+The replay turns off telemetry, and with it the CLI's look-up of security audits on skills.sh, and it uses a fixed CLI version. An audit that stops the [README](../../README.md#install) command therefore does not show there. Before a release, run that command itself, with the newest CLI and no answer to give, as an assistant would. From the repository root, with a **new** `scratch` as above:
+
+```bash
+command=$(grep '^npx skills add ' README.md)
+mkdir -p "$scratch/home" "$scratch/project" && cd "$scratch/project"
+env -i HOME="$scratch/home" PATH="$PATH" AI_AGENT=replay sh -c "$command" < /dev/null
+echo "exit $?"
+```
+
+`env -i` drops the variables that would turn the look-up off or point the CLI at real client directories, and `AI_AGENT` tells the CLI that an assistant runs it. Without `AI_AGENT` it asks which scope to install in and, with no answer, ends with exit 0 and nothing installed (1.12.2). Exit 0, with `SKILL.md` under `.agents/skills/notion-ai-relay` and `.claude/skills/notion-ai-relay` in the project, is a pass. `SKILLS_AUDIT_BLOCKED` is the stop described in [installation maintenance](../../docs/install-maintenance.md#if-a-security-audit-stops-the-install). An install that succeeds is reported to skills.sh, as any user's is.
+
 ## Offline isolation controls
 
 The ordinary suite includes [isolation regression tests](../test_install_maintenance.py). Run them without network or Node:

@@ -22,7 +22,7 @@ Install a release with the [skills CLI](https://github.com/vercel-labs/skills) 1
 npx skills add yottayoshida/notion-ai-relay@v0.2.0 -a claude-code codex
 ```
 
-Ask Relay for its version. For updates, manual installs and rollback: [installation maintenance](docs/install-maintenance.md).
+Ask Relay for its version. For updates, manual or blocked installs, and rollback: [installation maintenance](docs/install-maintenance.md).
 
 ## Use
 

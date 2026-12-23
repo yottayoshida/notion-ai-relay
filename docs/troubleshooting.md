@@ -1,11 +1,12 @@
 # Troubleshooting
 
-When a run cannot go on, its report says what to do next: inside the output format you or the procedure fixed, if that format has a place for it, or else in its first lines. This page lists the usual causes behind those reports. Relay does not load it.
+When a run cannot go on, its report says what to do next: inside the output format you or the procedure fixed, if that format has a place for it, or else in its first lines. This page lists the usual causes behind those reports, and one that stops the install. Relay does not load it.
 
 Notion's plans and settings below were checked against Notion's own pages on 2026-11-24 and can change.
 
 | What you see | Likely cause | What to do |
 |---|---|---|
+| The install stops: "Blocked due to critical security audit findings on skills.sh" | An auditor on skills.sh rated this repository critical, and the skills CLI could not ask you | [Read what was found](install-maintenance.md#if-a-security-audit-stops-the-install), then choose how to install |
 | The assistant has no Notion tools | Notion MCP is not connected in this assistant | Connect it as described in [Connect to Notion MCP](https://developers.notion.com/docs/get-started-with-mcp), then ask again |
 | Agent tools, such as the Agent search, are missing | The connection lacks the "View sessions and interact with agents" capability | Disconnect and reconnect Notion, or enable the capability in the integration's settings and authorize again ([tools reference](https://developers.notion.com/guides/mcp/tools-skills-agents-reference)) |
 | An Agent tool is refused, with a link | Custom Agents need a Business or Enterprise plan ([Notion help](https://www.notion.com/help/custom-agents)), and the tools need Notion AI access and access to Custom Agents ([tools reference](https://developers.notion.com/guides/mcp/tools-skills-agents-reference)) | The report passes on the refusal's link with the tool that refused and the site the link goes to; open it if it goes to Notion. Relay does not change settings for you unless you ask |

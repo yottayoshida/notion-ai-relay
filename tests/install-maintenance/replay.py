@@ -158,6 +158,7 @@ def main():
         assert files(backup) == files(manual)
         print("PASS symlink-content backup")
         print("PASS all 12 installation states and backup/dirty/stale-file checks; no client or MCP launched")
+        print("NOT CHECKED: skills.sh security audits, which the CLI does not look up with DISABLE_TELEMETRY or DO_NOT_TRACK set")
 
 
 if __name__ == "__main__":
