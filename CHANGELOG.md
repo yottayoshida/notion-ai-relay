@@ -6,10 +6,12 @@ Notable changes to Notion AI Relay. The format follows [Keep a Changelog](https:
 
 ### Added
 
-- [Installation maintenance](docs/install-maintenance.md#if-a-security-audit-stops-the-install) and [troubleshooting](docs/troubleshooting.md) say what to do when a security audit on skills.sh stops the README's install command, as newer versions of the skills CLI do when an assistant runs it ([#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
+- [Installation maintenance](docs/install-maintenance.md#the-security-audit-on-skillssh) and [troubleshooting](docs/troubleshooting.md) say what a security audit on skills.sh found, and what to do when it stops `npx skills add`, as it does in newer versions of the skills CLI when an assistant runs them ([#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
 
 ### Changed
 
+- The README installs Relay with the GitHub CLI (`gh skill install`, 2.95.0 or later) instead of the skills CLI (`npx skills add`). Installation maintenance covers [its updates](docs/install-maintenance.md#update-the-usual-way) and [moving from `npx skills`](docs/install-maintenance.md#if-you-have-used-npx-skills), whose record of your other Skills it changes ([#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
+- This project no longer offers Relay through skills.sh: `skills.sh.json` asks the site to leave it out of its listings ([#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
 - Reports based on an Agent's run list now say that Relay opens only your own chats and the scheduled runs, and neither opens nor reports any others the list may show, in the same words whether or not there were any. Before, Relay was told not to mention other people's runs, nor that it had skipped any, which the audit of 2026-12-01 rated critical because it hides from you what Relay did. It is still told to say nothing else about them: not whether there were any, how many, when, or whose ([details](docs/agent-retrieval.md#what-relay-says-about-other-peoples-runs), [#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
 - The rule against arguments that only report which Skill is running, such as `skill` on the hosted Notion MCP, moved to the paragraph on tools in `SKILL.md` and now gives its reason, because Claude Haiku 5.5 often broke it where it was: in 59 of 118 test sessions before the change and 3 of 74 after ([#91](https://github.com/yottayoshida/notion-ai-relay/issues/91)).
 

@@ -1,30 +1,57 @@
 # Identify, update, and roll back an installed Relay
 
-This guide concerns the **Relay files on disk**, not the version of an Agent's instructions retrieved from Notion. Commands below use skills CLI **1.9.0** (Node.js 22.20+); other installer versions may differ. See its [command reference](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/commands.md). Do not update a running task's instructions halfway through a run. The first section is the usual update; the rest is for a copy you cannot identify, a manual copy, and rollback.
+This guide concerns the **Relay files on disk**, not the version of an Agent's instructions retrieved from Notion. Do not update a running task's instructions halfway through a run. Where to start depends on how you installed Relay:
+
+- With `gh skill install`, as the [README](../README.md#install) now says: the next section, checked with GitHub CLI 2.95.0, 2.103.0 and 2.108.0. `gh skill` is a preview.
+- With `npx skills add`, as the README said up to version 0.2.0: [switch to the GitHub CLI](#if-you-have-used-npx-skills), or stay with `npx skills` as in [section 3](#3-skills-cli-explicit-scoped-replacement), for skills CLI **1.9.0** (Node.js 22.20+, [command reference](https://github.com/vercel-labs/skills/blob/v1.9.0/docs/commands.md)).
+- By hand, from a clone, a ZIP or a copy: [section 4](#4-git-clone-zip-or-manual-copy).
+- If you do not know: [section 1](#1-locate-the-copy-the-client-actually-loads).
+
+Other versions of either CLI may differ.
 
 ## Update the usual way
 
-1. List the releases: `git ls-remote --tags https://github.com/yottayoshida/notion-ai-relay` (or the [releases page](https://github.com/yottayoshida/notion-ai-relay/releases)). `npx skills check` does not report a newer release for a copy pinned to a tag.
-2. Install the newest tag with the scope and client options you used before, for example `npx skills add yottayoshida/notion-ai-relay@<tag> -a claude-code`, adding `-g` for a global copy. Run from inside an assistant without `-a`, the CLI chooses the clients itself. Skills CLI 1.8.0 or later reads a version tag such as `@v1.2.3` as a pin. If `npx skills list --json` marks the copy `modified`, or you changed its files, back it up first as in [section 2](#2-inspect-and-back-up-before-changing-anything).
+1. In the project Relay is installed in, run `gh skill update notion-ai-relay --dry-run` to see whether there is a newer release.
+2. Run `gh skill update notion-ai-relay` and confirm. An assistant cannot answer the question, so it adds `--all`; with the name given, that still updates only Relay. The command updates both the project's copy and one in your home directory, and replaces the whole folder. If you changed its files, back them up first as in [section 2](#2-inspect-and-back-up-before-changing-anything). If you use `npx skills` for other Skills, [back up its lock file](#if-you-have-used-npx-skills) too.
 3. Start a new session and ask Relay which version it is; [section 5](#5-confirm-reload-and-diagnose-without-secrets) shows which files it loaded.
 
-## Install without the skills CLI
+## Install another release or a commit
+
+Move each installed `notion-ai-relay` folder outside all client Skill directories, then run the README's command for each client with `notion-ai-relay --pin <tag or full commit>` in place of `notion-ai-relay@…`, adding `--scope user` for a copy in your home directory. `gh skill update` leaves a pinned copy alone unless you add `--unpin`; it moves one installed with `@…` to the newest release. `gh` does not find the Skill in 0.1.0 and older revisions, which keep it at the repository root: use [section 4](#4-git-clone-zip-or-manual-copy) for those.
+
+## If the install stops
+
+Installing needs a sign-in: run `gh auth login`. Some versions, 2.95.0 and 2.103.0 among them, go ahead without one until GitHub's limit for anonymous requests, 60 an hour from one address, stops them with "API rate limit exceeded"; an install takes about a dozen. One stopped in the middle leaves a folder with files missing, which `gh skill update` takes for complete: delete that folder, then run the command again.
+
+## If you have used `npx skills`
+
+To move Relay from `npx skills`, which the README used up to version 0.2.0, first back up any files you changed, as in [section 2](#2-inspect-and-back-up-before-changing-anything). Then remove that copy with `npx skills remove notion-ai-relay -y`, adding `-g` for a global copy. That deletes it for every client without asking, so then run the README's command once for each client you use, adding `--scope user` for a global copy. Do not install over the old copy, by answering Yes when `gh` asks or with `--force`: files that the new version does not have would stay. Do not run `npx skills remove` afterwards either; it would delete the new copy.
+
+`gh skill install` and `gh skill update` also write to `~/.agents/.skill-lock.json`, where `npx skills` records global copies by default (GitHub CLI 2.103.0 and skills CLI 1.12.2, 2026-12-23):
+
+- They add Relay to it, even for a copy in one project, so a later `npx skills update -g` installs a global Relay from `main`.
+- They drop the fields they do not know, so the other Skills in it lose their `ref` and `commit`, the version you had pinned them to.
+
+To avoid both, copy the file just before each of these commands, after any `npx skills remove`, and put the copy back afterwards, or delete the file if there was none. `gh` does not need it.
+
+## Install without the GitHub CLI
 
 For manual installation, put the folder that holds `SKILL.md` in your client's Skill directory as a folder named `notion-ai-relay`, the `name` in `SKILL.md`, because a client may name the Skill after its folder. In a revision that has `skills/notion-ai-relay/SKILL.md`, that folder is the Skill and nothing else in the repository needs to be installed; in older revisions, 0.1.0 among them, it is the repository itself. Take it from a GitHub zip ([section 4](#zip-or-manual-copy)) or link it from a clone kept outside Skill directories ([section 4](#dedicated-git-clone)). Keep `SKILL.md` and `references/` together. `agents/openai.yaml` contains optional Codex display metadata.
 
-## If a security audit stops the install
+## The security audit on skills.sh
 
-`npx skills` without a version usually runs the newest skills CLI. Newer versions look up the security audits [skills.sh](https://skills.sh) holds for this repository, and when one is rated critical, `add` asks before it installs, with No as the default. Where it cannot ask, as when an assistant runs the command, it installs nothing and says "Blocked due to critical security audit findings on skills.sh" (1.12.2, 2026-12-23; 1.9.0 has no such check).
+This project does not offer Relay through [skills.sh](https://skills.sh): the README installs it from GitHub, and [`skills.sh.json`](../skills.sh.json) asks the site to leave it out of its listings, though a page opened by its address may remain. The site still holds audits of this repository. On 2026-12-01 one of them, [Snyk's](https://www.skills.sh/yottayoshida/notion-ai-relay/notion-ai-relay/security/snyk), rated Relay critical for "Prompt injection detected in skill instructions" (E004): Relay told your assistant not to mention that it had skipped runs other people started. Releases 0.1.0 and 0.2.0 contain that rule; in later ones Relay [says which runs it opens](agent-retrieval.md#what-relay-says-about-other-peoples-runs).
 
-On 2026-12-01 one of the three auditors, [Snyk](https://www.skills.sh/yottayoshida/notion-ai-relay/notion-ai-relay/security/snyk), rated Relay critical for "Prompt injection detected in skill instructions" (E004): Relay told your assistant not to mention that it had skipped runs other people started. Releases 0.1.0 and 0.2.0 contain that rule; in later ones Relay [says which runs it opens](agent-retrieval.md#what-relay-says-about-other-peoples-runs). The rating covers the repository rather than the release you install, so it can stop a release without that rule until skills.sh audits the repository again. The page gives the audit's date.
+`npx skills add` still finds this repository, but newer versions look up those audits first, and when one is rated critical they ask before they install, with No as the default. Where they cannot ask, as when an assistant runs the command, they install nothing and say "Blocked due to critical security audit findings on skills.sh" (1.12.2, 2026-12-23; 1.9.0 has no such check).
 
-Read the findings, and the files it would install: everything under `skills/notion-ai-relay/`. If you accept them, run the command in a terminal yourself and answer the question, or add `--bypass-audit`, which skips the lookup for that command, or [install without the skills CLI](#install-without-the-skills-cli).
+`gh` shows no audits, so do not switch to it only to get past that message. Read the finding and the files under `skills/notion-ai-relay/`, and check which release you are about to install: 0.1.0 and 0.2.0 contain the rule the finding is about. If you accept that, use the [README's command](../README.md#install) or [install by hand](#install-without-the-github-cli). An assistant should ask you first.
 
 ## 1. Locate the copy the client actually loads
 
-Run these from the project where you use Relay:
+From the project where you use Relay, run the lines for the CLI you installed it with, or all of them if you do not know:
 
 ```bash
+gh skill list --json skillName,path,scope,agentHosts,version,pinned
 npx skills@1.9.0 list --json
 npx skills@1.9.0 list -g --json
 ```
@@ -42,6 +69,7 @@ For manual installs, find the folder through the client's inventory/configured S
 
 | Installation | Evidence to inspect | What it establishes |
 |---|---|---|
+| GitHub CLI | `github-ref` and `github-tree-sha`, which it writes under `metadata` in the installed `SKILL.md` | The tag, branch or commit it installed, and the Git tree of the Skill's folder there. Edits made afterwards change neither. |
 | skills CLI, project scope | `skills-lock.json` in the project; entry `skills["notion-ai-relay"]`, plus `list --json` status | `source` and `ref` record the requested source, and skills CLI 1.9.0 also records `commit`, the commit it installed. A full commit ref pins it; `main` or a tag alone is not an immutable revision. `tracked` means installed content matches the lock hash, not that a client loaded it. |
 | skills CLI, global scope | `list -g --json`, installation receipt, and comparison with a pinned snapshot below | Do not infer a commit from the directory name or assume the project lock describes a global copy. |
 | Dedicated Git clone | Commands below | HEAD identifies the checkout; a dirty checkout is that revision **plus local changes**. |
@@ -61,7 +89,7 @@ To check a claimed commit independently, download/extract its archive as in sect
 diff -ru --exclude=.git "$snapshot" "$skill"
 ```
 
-Here `snapshot` is the folder holding `SKILL.md` in the extracted `notion-ai-relay-<full-commit>` directory, chosen as in section 4. Exit 0 means equal files; exit 1 means differences to inspect. Installers may omit files such as `metadata.json` or Git internals; do not dismiss changes in `SKILL.md`, `references/`, or `agents/`. An old or absent CLI lock cannot reconstruct a lost commit. Record `unknown` rather than inventing a version. `metadata.version` in `SKILL.md` names the release only for a copy installed from that release's tag; a copy of `main` carries the version of the last release before it. The YAML `name` and Notion configuration versions are not Relay revision identifiers.
+Here `snapshot` is the folder holding `SKILL.md` in the extracted `notion-ai-relay-<full-commit>` directory, chosen as in section 4. Exit 0 means equal files; exit 1 means differences to inspect. A copy from the GitHub CLI always differs in the frontmatter of `SKILL.md`, which it rewrites to add the source. Installers may omit files such as `metadata.json` or Git internals; do not dismiss changes in `SKILL.md`, `references/`, or `agents/`. An old or absent CLI lock cannot reconstruct a lost commit. Record `unknown` rather than inventing a version. `metadata.version` in `SKILL.md` names the release only for a copy installed from that release's tag; a copy of `main` carries the version of the last release before it. The YAML `name` and Notion configuration versions are not Relay revision identifiers.
 
 ## 2. Inspect and back up before changing anything
 
@@ -81,7 +109,7 @@ if test -f skills-lock.json; then cp skills-lock.json "$backup/skills-lock.json"
 
 ## 3. skills CLI: explicit, scoped replacement
 
-The following example updates **one project-scoped Claude Code copy**. Substitute the same client you originally selected (`codex` for Codex). For global scope, add `-g` to **both** installation commands and verify `list -g`. Do not mix scopes or change copy/symlink mode unintentionally. This example explicitly uses copies; retain your original mode if different.
+The following example updates **one project-scoped Claude Code copy** and leaves it with `npx skills`; to move it to the GitHub CLI, see [above](#if-you-have-used-npx-skills). Substitute the same client you originally selected (`codex` for Codex). For global scope, add `-g` to **both** installation commands and verify `list -g`. Do not mix scopes or change copy/symlink mode unintentionally. This example explicitly uses copies; retain your original mode if different.
 
 Choose and review a full commit first; do not paste the placeholder literally:
 
@@ -94,7 +122,7 @@ npx skills@1.9.0 list --json
 
 `-y` permits replacement without another prompt: use it only **after** the backup and diff review above. Check the exit status, installed path, content, and lock `ref`, not just the success banner. To roll back, run the same `add` command with the previously recorded full commit. Then compare with its snapshot and perform section 5 again. If local edits were part of the old installation, a commit rollback does not restore them: recover/review them from the backup separately.
 
-The CLI also offers `check` and `update notion-ai-relay -p` (or `-g`). `check` can exit 1 for updates or local changes; that is not proof of a broken install. For a reproducible change or rollback, use explicit pinned `add` as above rather than assuming `update` selects the commit you intended. Never use unqualified `update` to maintain just Relay.
+The CLI also offers `check` and `update notion-ai-relay -p` (or `-g`). `check` can exit 1 for updates or local changes; that is not proof of a broken install. It does not report a newer release for a copy pinned to a tag, such as the one version 0.2.0's README installs; see the [releases page](https://github.com/yottayoshida/notion-ai-relay/releases). For a reproducible change or rollback, use explicit pinned `add` as above rather than assuming `update` selects the commit you intended. Never use unqualified `update` to maintain just Relay.
 
 If the network is unavailable, keep the current installation or restore the saved contents into the same resolved destination after moving the replaced copy aside. Preserve the original link arrangement. Restore a backed-up project lock only if no other skills' lock entries have changed meanwhile; otherwise reconcile just Relay's entry. A file restore is not evidence that the client has reloaded it.
 
@@ -147,4 +175,4 @@ For support, provide only client name/version, model identifier, Relay version a
 
 ## Validation and limits
 
-See [isolated maintenance checks](../tests/install-maintenance/README.md) for reproducible update/rollback tests and the exact tested revisions. These tests exercise installation files, not a client's Skill discovery or Notion connection. Both tested revisions predate the move to `skills/notion-ai-relay/`: the manual steps for that folder, and moving a clone across the move, are not covered. No client reload or live MCP compatibility is claimed by this guide.
+See [isolated maintenance checks](../tests/install-maintenance/README.md) for reproducible update/rollback tests and the exact tested revisions. These tests exercise installation files, not a client's Skill discovery or Notion connection. Both tested revisions predate the move to `skills/notion-ai-relay/`: the manual steps for that folder, and moving a clone across the move, are not covered. Nor are the GitHub CLI's commands, which were run by hand on 2026-12-23. No client reload or live MCP compatibility is claimed by this guide.

@@ -648,6 +648,17 @@ class SkillFolderTests(unittest.TestCase):
                                         rf"\d+ YAML files, \d+ local references; structure only\n$")
 
 
+class InstallRouteTests(unittest.TestCase):
+    def test_skills_sh_is_asked_to_hide_the_skill_this_repository_ships(self):
+        config = json.loads((REPOSITORY / "skills.sh.json").read_text(encoding="utf-8"))
+        self.assertEqual(config["hidden"], [SKILL.name])
+
+    def test_the_readme_installs_with_the_github_cli(self):
+        readme = (REPOSITORY / "README.md").read_text(encoding="utf-8")
+        commands = re.findall(r"```bash\n(.*?)\n```", section(readme, "## Install"), re.S)
+        self.assertEqual([command.split()[:3] for command in commands], [["gh", "skill", "install"]])
+
+
 class SuiteWarningTests(unittest.TestCase):
     def test_deprecation_warnings_stay_visible_in_the_suite_run(self):
         with warnings.catch_warnings(record=True) as caught:

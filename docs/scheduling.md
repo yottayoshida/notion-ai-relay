@@ -24,7 +24,7 @@ Then run the request once by hand with "Dry-run this request:" in front and the 
 
 ## Schedule it
 
-Install Relay with the [README](../README.md#install)'s command, without `-g`, in a folder kept for these runs, and have the scheduler run your assistant from that folder. For Claude Code:
+Install Relay with the [README](../README.md#install)'s command plus `--scope project`, in a folder kept for these runs, and have the scheduler run your assistant from that folder. For Claude Code:
 
 ```bash
 cd ~/relay-weekly && claude -p "$(cat weekly-request.txt)" --permission-mode dontAsk --allowedTools "Skill" "<read tools>" "<write tools>" >> weekly.log 2>&1
