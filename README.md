@@ -30,8 +30,8 @@ Once Relay is loaded, give the target and this run's input. You need not write i
 
 For a Custom Agent:
 
-1. Give its name or URL. Relay has your assistant read the instructions and settings from Notion's record of a chat you had with the Agent or of its scheduled runs, among its latest 60. If you stop running the Agent in Notion, those records still serve, but they stay as of its last run, instructions too unless your chat recorded the Instructions page ([details](docs/agent-retrieval.md#what-the-run-history-route-assumes)).
-2. If Relay asks for it, give the Instructions page URL from the Agent's settings.
+1. Give its name or URL. Relay has your assistant read the instructions and settings from Notion's record of a chat you had with the Agent or of its scheduled runs, among its latest 60. It opens no other runs; after version 0.2.0, reports based on these records [say so](docs/agent-retrieval.md#what-relay-says-about-other-peoples-runs), whether or not there were any. If you stop running the Agent in Notion, those records still serve but stay as of its last run, instructions too unless your chat recorded the Instructions page ([details](docs/agent-retrieval.md#what-the-run-history-route-assumes)).
+2. If asked, give the Instructions page URL from the Agent's settings.
 3. If that fails too, paste the instructions.
 
 For a Notion Skill, give its name if it is enabled for external MCP clients ("Use in connected agents" in Notion), or its page URL.
@@ -72,9 +72,9 @@ These are instructions the model is asked to follow. Only your client's permissi
 {"permissions": {"deny": ["mcp__*__notion-spawn-session", "mcp__*__notion-send-message-to-session", "mcp__*__notion-stop-session", "mcp__*__notion-wait-session", "mcp__*__notion-search-sessions"]}}
 ```
 
-In a local `claude -p` test (2.1.331, 2026-11-25) it stopped those calls in the default, `dontAsk`, `acceptEdits` and `auto` modes; bypass mode was not tested. Approve writes, messages and commands one at a time, and for a dry run deny the write tools ([dry runs](docs/permissions.md#dry-runs)).
+It stopped those calls in four modes; bypass mode was not tested ([results](docs/permissions.md#claude-code-settings)). Approve writes, messages and commands one at a time, and for a dry run deny the write tools ([dry runs](docs/permissions.md#dry-runs)).
 
-Writes use each connection's account and access; Notion's MCP tools "act with your full Notion permissions" ([Notion's help](https://www.notion.com/help/notion-mcp)). The Agent keeps its own schedule, so it and a relayed run can act on the same day; pause it if that matters. A relayed run takes place in your assistant: it does not appear in the Agent's Activity and, by Notion's description, neither uses nor adds to the Agent's Memories (inferred, not observed). Whoever can edit the instructions decides what Relay reads, sends and asks for.
+Writes use each connection's account and access; Notion's MCP tools "act with your full Notion permissions" ([Notion's help](https://www.notion.com/help/notion-mcp)). The Agent keeps its own schedule, so it and a relayed run can act on the same day; pause it if that matters. A relayed run does not appear in the Agent's Activity and, by Notion's description, neither uses nor adds to its Memories (inferred, not observed). Whoever can edit the instructions decides what Relay reads, sends and asks for.
 
 This repository distributes instructions, not a production MCP server or background process; fixture servers under `tests/` are for evaluation only ([compatibility matrix](docs/compatibility.md)).
 

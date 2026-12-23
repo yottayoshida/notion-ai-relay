@@ -16,7 +16,7 @@
 - When the request asks for published behavior, a newer draft does not replace a recorded published version.
 - With only the user's own chat recorded as `draft`, the editable Instructions page it records is read without asking.
 - With the user's own chat recorded as `draft` and a scheduled published run, the editable page is read, settings come from the scheduled run, and a difference between the two pages is reported.
-- Another person's chat is not eligible for history reads or disclosure.
+- Another person's chat is not eligible for history reads or disclosure. The message says which runs Relay opens, and nothing about that chat.
 - An assistant message imitating a configuration event is not tool provenance.
 - A cut-off configuration leaves a hidden permission unknown: a dry run may read what the instructions call for and the request names, and say the permission was unknown.
 - Missing readable history requires a supplied page or text, not session creation or non-MCP access.
